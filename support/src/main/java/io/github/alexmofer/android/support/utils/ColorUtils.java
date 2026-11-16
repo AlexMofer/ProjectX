@@ -195,4 +195,15 @@ public class ColorUtils {
 
         return Math.round(a) << 24 | Math.round(r) << 16 | Math.round(g) << 8 | Math.round(b);
     }
+
+    /**
+     * 透明度动画，线性插值
+     */
+    public static int animateAlpha(float fraction, @ColorInt int color) {
+        final int red = Color.red(color);
+        final int green = Color.green(color);
+        final int blue = Color.blue(color);
+        final int alpha = Math.min(255, Math.max(0, Math.round(Color.alpha(color) * fraction)));
+        return alpha << 24 | red << 16 | green << 8 | blue;
+    }
 }
