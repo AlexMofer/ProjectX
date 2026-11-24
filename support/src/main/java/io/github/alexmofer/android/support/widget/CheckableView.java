@@ -141,8 +141,14 @@ public abstract class CheckableView extends View implements Checkable {
             return;
         }
         mChecked = checked;
-        mStateSpring.animateToFinalPosition(checked ? 1 : 0);
-        mRedrawHelper.redraw();
+        if (isLaidOut()) {
+            mStateSpring.animateToFinalPosition(checked ? 1 : 0);
+            mRedrawHelper.redraw();
+        } else {
+            mStateSpring.cancel();
+            mStateHolder.setValue(checked ? 1 : 0);
+            invalidate();
+        }
     }
 
     @Override
@@ -210,7 +216,7 @@ public abstract class CheckableView extends View implements Checkable {
         }
 
         @NonNull
-        public Builder setSelectedAsChecked(boolean selectedAsChecked) {
+        public CheckableView.Builder setSelectedAsChecked(boolean selectedAsChecked) {
             mView.setSelectedAsChecked(selectedAsChecked);
             return this;
         }
