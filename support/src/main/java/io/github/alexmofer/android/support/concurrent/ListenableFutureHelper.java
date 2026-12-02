@@ -23,7 +23,9 @@ import androidx.concurrent.futures.CallbackToFutureAdapter;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.Comparator;
+import java.util.Objects;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
@@ -33,6 +35,7 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -285,6 +288,48 @@ public final class ListenableFutureHelper {
      */
     public static void execute(@NonNull Runnable task) {
         execute(task, PRIORITY_NORMAL, SORT_STACKS);
+    }
+
+    /**
+     * 同步执行任务
+     *
+     * @param worker  任务执行者
+     * @param timeout 超时时间
+     * @param unit    时间单位
+     * @return 任务执行结果
+     * @throws Exception 任务执行异常
+     */
+    @WorkerThread
+    @Nullable
+    public static <T> T runSync(@NonNull BiConsumer<Consumer<T>, Consumer<Exception>> worker,
+                                long timeout, @NonNull TimeUnit unit) throws Exception {
+
+        Objects.requireNonNull(worker, "worker");
+        Objects.requireNonNull(unit, "unit");
+        if (timeout < 0) {
+            throw new IllegalArgumentException("timeout must be >= 0");
+        }
+
+        final CompletableFuture<T> future = new CompletableFuture<>();
+        worker.accept(
+                future::complete,
+                error -> future.completeExceptionally(
+                        error != null ? error : new NullPointerException("failure error is null")));
+        try {
+            return future.get(timeout, unit);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw e;
+        } catch (ExecutionException e) {
+            final Throwable cause = e.getCause();
+            if (cause instanceof Exception) {
+                throw (Exception) cause;
+            }
+            if (cause instanceof Error) {
+                throw (Error) cause;
+            }
+            throw new IllegalStateException(cause);
+        }
     }
 
     @FunctionalInterface
